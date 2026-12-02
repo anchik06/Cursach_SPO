@@ -1,0 +1,23 @@
+/* Значения визуально приближены к макетам. Сверять с PNG. */
+:root {
+  --font-main: 'Manrope', 'Inter', Arial, sans-serif;
+  --ink: #17264b;
+  --heading: #142247;
+  --text-muted: #6f7692;
+  --primary: #354a82;
+  --primary-hover: #293c70;
+  --accent-lavender: #dfdcf2;
+  --surface: #faf8f9;
+  --surface-glass: rgba(255,255,255,.76);
+  --stroke: #dedce7;
+  --status-confirmed: #e3eddf;
+  --status-pending: #dfe8f9;
+  --status-cancelled: #f6dede;
+  --radius-field: 12px;
+  --radius-card: 20px;
+  --shadow-soft: 0 10px 32px rgba(32,44,83,.06);
+  --page-max: 1480px;
+}
+body { margin: 0; font-family: var(--font-main); color: var(--ink); background: var(--surface); }
+button, input, select { font: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #4d65a2; outline-offset: 2px; }
