@@ -1,9 +1,10 @@
 from django.contrib import admin
 from django.urls import path, include
 
-from .views import health
+from .views import health, index
 
 urlpatterns = [
+    path("", index),
     path("admin/", admin.site.urls),
     path("api/health/", health),
     path("api/auth/", include("users.urls")),

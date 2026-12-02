@@ -14,8 +14,8 @@ from .serializers import AvailabilityQuerySerializer, BuildingSerializer, Equipm
 from bookings.models import Booking
 
 AVAILABILITY_NOTE = (
-    "Свободна по доступному расписанию: в базе есть не все группы, "
-    "поэтому занятость может быть неполной."
+    "Свободно по расписанию Института №3: занятия групп других "
+    "институтов могут не учитываться."
 )
 
 
