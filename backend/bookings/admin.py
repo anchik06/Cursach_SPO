@@ -1,12 +1,14 @@
+from django import forms
 from django.contrib import admin
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError as APIValidationError
+
+from rooms.models import Lesson, Room
+from rooms.rules import validate_interval
+from rooms.selectors import overlapping
 
 from .models import Booking
 
-from django import forms
-
-from rooms.models import Lesson, Room
-from rooms.selectors import overlapping
 
 class BookingAdminForm(forms.ModelForm):
     class Meta:
@@ -26,6 +28,14 @@ class BookingAdminForm(forms.ModelForm):
         if data.get("status") != Booking.Status.ACTIVE:
             return data
 
+        if self.instance.pk is None or {"room", "start", "end", "status"}.intersection(self.changed_data):
+            try:
+                validate_interval(start, end)
+            except APIValidationError as error:
+                for field, messages in error.detail.items():
+                    self.add_error(None if field == "non_field_errors" else field, messages)
+                return data
+
         Room.objects.select_for_update().get(pk=room.pk)
 
         lessons = Lesson.objects.filter(room=room)
@@ -33,6 +43,7 @@ class BookingAdminForm(forms.ModelForm):
             self.add_error("start", "В это время в аудитории идёт занятие.")
 
         return data
+
 
 @admin.action(description="Отменить выбранные брони")
 def cancel_selected(modeladmin, request, queryset):
@@ -52,3 +63,11 @@ class BookingAdmin(admin.ModelAdmin):
     autocomplete_fields = ("room", "user")
     readonly_fields = ("created_at", "cancelled_at")
     actions = [cancel_selected]
+
+    def save_model(self, request, obj, form, change):
+        if obj.status == Booking.Status.ACTIVE:
+            obj.cancelled_at = None
+        elif not change or "status" in form.changed_data:
+            obj.cancelled_at = timezone.now()
+
+        super().save_model(request, obj, form, change)
