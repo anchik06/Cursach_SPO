@@ -18,8 +18,11 @@ createServer(async (request, response) => {
       }
       const options = { method: request.method, headers, redirect: 'manual', signal: AbortSignal.timeout(20000) };
       if (!['GET', 'HEAD'].includes(request.method)) {
-        options.body = request;
-        options.duplex = 'half';
+          const chunks = [];
+          for await (const chunk of request) {
+              chunks.push(chunk);
+          }
+          options.body = Buffer.concat(chunks);
       }
       const result = await fetch(new URL(url.pathname + url.search, upstream), options);
       response.writeHead(result.status, {

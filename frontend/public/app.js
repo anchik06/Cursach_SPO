@@ -382,7 +382,15 @@ function schedule() {
   const form = by('schedule-filters');
   const { building, room, date } = form.elements;
   const status = by('schedule-state');
-  const windows = ['08:00', '09:30', '11:00', '12:30', '14:00', '15:30', '17:00', '18:30', '20:00', '21:30'];
+  const windows = [
+  ['09:00', '10:30'],
+  ['10:45', '12:15'],
+  ['13:00', '14:30'],
+  ['14:45', '16:15'],
+  ['16:30', '18:00'],
+  ['18:15', '19:45'],
+  ['20:00', '21:30'],
+  ];
   const pageSize = 8;
   let offset = 0;
   let roomList = [];
@@ -402,10 +410,11 @@ function schedule() {
       const records = await Promise.all(selected.slice(offset, offset + pageSize).map(item =>
         api(`rooms/${item.id}/schedule/`, { query: { date_from: day, date_to: day } })));
       if (currentRevision !== revision) return;
-      const slots = windows.slice(0, -1).map((start, index) => {
-        const end = windows[index + 1];
-        return { label: `${start}–${end}`, start: Date.parse(timestamp(day, start)), end: Date.parse(timestamp(day, end)) };
-      });
+      const slots = windows.map(([start, end]) => ({
+        label: `${start}–${end}`,
+        start: Date.parse(timestamp(day, start)),
+        end: Date.parse(timestamp(day, end)),
+      }));
       const heading = slots.map(slot => `<th scope="col">${slot.label}</th>`).join('');
       const rows = records.map(record => `<tr><th scope="row">${escape(record.room.number)}<small>${escape(record.room.building.name)}</small></th>${
         slots.map(slot => {
