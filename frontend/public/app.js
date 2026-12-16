@@ -321,6 +321,7 @@ function myBookings() {
     <p id="booking-state" class="notice" role="status">Загружаем бронирования…</p><div id="booking-list"></div>`;
   let bookings;
   let past = false;
+  let cancellingId = null;
   const statuses = {
     active: ['Подтверждено', 'confirmed'],
     pending: ['Ожидает подтверждения', 'pending'],
@@ -335,11 +336,20 @@ function myBookings() {
     by('booking-state').textContent = items.length ? '' : past ? 'Прошедших бронирований пока нет.' : 'Актуальных бронирований пока нет.';
     by('booking-list').innerHTML = items.map(item => {
       const [label, style] = statuses[item.status] ?? ['Статус неизвестен', 'unknown'];
+      const cancelButton = !past && item.status === 'active'
+        ? `<button class="badge booking-cancel" type="button" data-cancel-booking="${escape(item.id)}"
+            ${cancellingId !== null ? 'disabled' : ''}>
+            ${cancellingId === item.id ? 'Отменяем…' : 'Отменить'}
+           </button>`
+        : '';
       return `<article class="panel booked-row">
         <div><h3>Аудитория ${escape(item.room.number)}</h3><span class="muted">${escape(item.room.building)}</span></div>
         <span>${icon('calendar')} ${displayDate.format(new Date(item.start))}</span>
         <span>${icon('clock')} ${timeRange(item.start, item.end)}</span>
-        <span class="badge ${style}">${label}</span>
+        <div class="booking-actions">
+            <span class="badge ${style}">${label}</span>
+            ${cancelButton}
+        </div>
       </article>`;
     }).join('');
   }
@@ -353,7 +363,32 @@ function myBookings() {
       showError(by('booking-state'), error, load);
     }
   }
+  by('booking-list').onclick = async event => {
+    const button = event.target.closest('[data-cancel-booking]');
+    if (!button || cancellingId !== null) return;
 
+    const booking = bookings.find(item => String(item.id) === button.dataset.cancelBooking);
+    if (!booking || booking.status !== 'active' || Date.parse(booking.end) <= Date.now()) return;
+    if (!window.confirm(`Отменить бронирование аудитории ${booking.room.number}?`)) return;
+
+    cancellingId = booking.id;
+    render();
+
+    let error;
+    try {
+        const updated = await api(`bookings/${booking.id}/cancel/`, { body: {} });
+        bookings = bookings.map(item => item.id === booking.id ? updated : item);
+    } catch (requestError) {
+        error = requestError;
+    } finally {
+        cancellingId = null;
+        render();
+    }
+
+    const status = by('booking-state');
+    if (error) showError(status, error);
+    else status.textContent = 'Бронирование отменено.';
+  };
   by('current').onclick = () => { past = false; render(); };
   by('past').onclick = () => { past = true; render(); };
   load();

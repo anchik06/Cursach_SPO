@@ -102,6 +102,27 @@ dialog p { margin-top: 12px; }
 .booking-tabs { max-width: 390px; margin: 22px 0; }
 .booked-row { grid-template-columns: 1.45fr 1fr .95fr auto; }
 .booked-row svg { margin-right: 5px; }
+.booking-actions {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+.booking-cancel {
+  border: 0;
+  background: #f5e4e6;
+  color: #803b46;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.booking-cancel:hover:not(:disabled) {
+  background: #eed3d8;
+}
+
+.booking-cancel:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .badge { justify-self: end; border-radius: 999px; padding: 6px 12px; font-size: 14px; }
 .confirmed { background: var(--status-confirmed); color: #304d2c; }
 .pending { background: var(--status-pending); }
