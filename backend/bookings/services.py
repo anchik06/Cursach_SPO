@@ -37,7 +37,18 @@ def create_booking(*, user, room_id, start, end, purpose=""):
 def cancel_booking(booking):
     if booking.status != Booking.Status.ACTIVE:
         raise ValidationError({"status": ["Бронь уже отменена."]})
+
+    now = timezone.now()
+    if booking.end <= now:
+        raise ValidationError({"status": ["Завершившуюся бронь отменить нельзя."]})
+
+    # Две одновременные отмены не должны перезаписать время первой.
+    updated = Booking.objects.filter(
+        pk=booking.pk, user_id=booking.user_id, status=Booking.Status.ACTIVE, end__gt=now
+    ).update(status=Booking.Status.CANCELLED, cancelled_at=now)
+    if not updated:
+        raise ValidationError({"status": ["Бронь уже отменена или изменена. Обновите список."]})
+
     booking.status = Booking.Status.CANCELLED
-    booking.cancelled_at = timezone.now()
-    booking.save(update_fields=["status", "cancelled_at"])
+    booking.cancelled_at = now
     return booking

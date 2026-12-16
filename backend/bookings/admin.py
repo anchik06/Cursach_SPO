@@ -25,18 +25,29 @@ class BookingAdminForm(forms.ModelForm):
         if room is None or start is None or end is None:
             return data
 
+        if self.instance.pk:
+            current = Booking.objects.select_for_update().get(pk=self.instance.pk)
+            if current.status != self.instance.status:
+                raise forms.ValidationError("Статус брони изменился. Обновите страницу.")
+            if current.status == Booking.Status.ACTIVE and data.get("status") == Booking.Status.CANCELLED:
+                if current.end <= timezone.now():
+                    self.add_error("status", "Завершившуюся бронь отменить нельзя.")
+                return data
+
         if data.get("status") != Booking.Status.ACTIVE:
             return data
 
+        room = Room.objects.select_for_update().get(pk=room.pk)
         if self.instance.pk is None or {"room", "start", "end", "status"}.intersection(self.changed_data):
+            if not room.is_active:
+                self.add_error("room", "Аудитория закрыта для бронирования.")
+                return data
             try:
                 validate_interval(start, end)
             except APIValidationError as error:
                 for field, messages in error.detail.items():
                     self.add_error(None if field == "non_field_errors" else field, messages)
                 return data
-
-        Room.objects.select_for_update().get(pk=room.pk)
 
         lessons = Lesson.objects.filter(room=room)
         if overlapping(lessons, start, end).exists():
@@ -47,8 +58,9 @@ class BookingAdminForm(forms.ModelForm):
 
 @admin.action(description="Отменить выбранные брони")
 def cancel_selected(modeladmin, request, queryset):
-    count = queryset.filter(status=Booking.Status.ACTIVE).update(
-        status=Booking.Status.CANCELLED, cancelled_at=timezone.now()
+    now = timezone.now()
+    count = queryset.filter(status=Booking.Status.ACTIVE, end__gt=now).update(
+        status=Booking.Status.CANCELLED, cancelled_at=now
     )
     modeladmin.message_user(request, f"Отменено броней: {count}")
 
