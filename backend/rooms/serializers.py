@@ -38,10 +38,13 @@ class RoomFilterSerializer(serializers.Serializer):
     def validate_equipment(self, value):
         if not value:
             return []
-        try:
-            return sorted({int(part) for part in value.split(",") if part.strip()})
-        except ValueError:
-            raise serializers.ValidationError("Ожидается список id через запятую, например 1,3.")
+        ids = set()
+        for part in value.split(","):
+            part = part.strip()
+            if not part.isascii() or not part.isdecimal() or len(part) > 19 or not 1 <= int(part) < 2**63:
+                raise serializers.ValidationError("Укажите положительные номера через запятую, например 1,3.")
+            ids.add(int(part))
+        return sorted(ids)
 
 
 
